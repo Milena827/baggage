@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package scanner.models.v1;
+
+option go_package = "scanner-service/internal/pb/models";
+
+message ScanEventModel {
+  uint64 baggage_id = 1;
+  string status = 2;
+  string current_location = 3;
+}

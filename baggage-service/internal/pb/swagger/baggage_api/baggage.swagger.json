@@ -1,0 +1,213 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "baggage_api/baggage.proto",
+    "version": "version not set"
+  },
+  "tags": [
+    {
+      "name": "BaggageService"
+    }
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/baggage/register": {
+      "post": {
+        "operationId": "BaggageService_RegisterBaggage",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RegisterBaggageResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1RegisterBaggageRequest"
+            }
+          }
+        ],
+        "tags": [
+          "BaggageService"
+        ]
+      }
+    },
+    "/baggage/{id}": {
+      "get": {
+        "operationId": "BaggageService_GetBaggageByID",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetBaggageByIDResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "BaggageService"
+        ]
+      },
+      "put": {
+        "operationId": "BaggageService_UpdateBaggageStatus",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateBaggageStatusResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BaggageServiceUpdateBaggageStatusBody"
+            }
+          }
+        ],
+        "tags": [
+          "BaggageService"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "BaggageServiceUpdateBaggageStatusBody": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "currentLocation": {
+          "type": "string"
+        }
+      }
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "v1BaggageInfoModel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "ownerName": {
+          "type": "string"
+        },
+        "flightNumber": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "currentLocation": {
+          "type": "string"
+        }
+      }
+    },
+    "v1GetBaggageByIDResponse": {
+      "type": "object",
+      "properties": {
+        "baggage": {
+          "$ref": "#/definitions/v1BaggageInfoModel"
+        }
+      }
+    },
+    "v1RegisterBaggageRequest": {
+      "type": "object",
+      "properties": {
+        "ownerName": {
+          "type": "string"
+        },
+        "flightNumber": {
+          "type": "string"
+        }
+      }
+    },
+    "v1RegisterBaggageResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
+    },
+    "v1UpdateBaggageStatusResponse": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package baggage.service.v1;
+
+option go_package = "github.com/Milena827/airport-baggage/baggage-service/internal/pb/baggage_api";
+
+import "google/api/annotations.proto";
+import "models/baggage_model.proto";
+
+service BaggageService {
+  rpc RegisterBaggage (RegisterBaggageRequest) returns (RegisterBaggageResponse) {
+    option (google.api.http) = {
+      post: "/baggage/register"
+      body: "*"
+    };
+  }
+
+  rpc GetBaggageByID (GetBaggageByIDRequest) returns (GetBaggageByIDResponse) {
+    option (google.api.http) = {
+      get: "/baggage/{id}"
+    };
+  }
+
+  rpc UpdateBaggageStatus (UpdateBaggageStatusRequest) returns (UpdateBaggageStatusResponse) {
+    option (google.api.http) = {
+      put: "/baggage/{id}"
+      body: "*"
+    };
+  }
+}
+
+message RegisterBaggageRequest {
+  string owner_name = 1;
+  string flight_number = 2;
+}
+
+message RegisterBaggageResponse {
+  uint64 id = 1;
+}
+
+message GetBaggageByIDRequest {
+  uint64 id = 1;
+}
+
+message GetBaggageByIDResponse {
+  baggage.models.v1.BaggageInfoModel baggage = 1;
+}
+
+message UpdateBaggageStatusRequest {
+  uint64 id = 1;
+  string status = 2;
+  string current_location = 3;
+}
+
+message UpdateBaggageStatusResponse {
+}

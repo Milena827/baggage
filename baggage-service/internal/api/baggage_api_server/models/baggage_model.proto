@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package baggage.models.v1;
+
+option go_package = "baggage-service/internal/pb/models";
+
+message BaggageInfoModel {
+  uint64 id = 1;
+  string owner_name = 2;
+  string flight_number = 3;
+  string status = 4;
+  string current_location = 5;
+}
