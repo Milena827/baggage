@@ -28,6 +28,7 @@ func NewPGStorge(connString string) (*PGstorage, error) {
 
 	err = storage.initTables()
 	if err != nil {
+		db.Close()
 		return nil, err
 	}
 
@@ -36,19 +37,21 @@ func NewPGStorge(connString string) (*PGstorage, error) {
 
 func (s *PGstorage) initTables() error {
 	sql := `
-    CREATE TABLE IF NOT EXISTS baggage (
-        id SERIAL PRIMARY KEY,
-        owner_name VARCHAR(100) NOT NULL,
-        flight_number VARCHAR(20) NOT NULL,
-        status VARCHAR(50) DEFAULT 'registered',
-        current_location VARCHAR(255),
-        created_at TIMESTAMP DEFAULT NOW(),
-        updated_at TIMESTAMP DEFAULT NOW()
-    )`
+		CREATE TABLE IF NOT EXISTS baggage (
+			id SERIAL PRIMARY KEY,
+			owner_name VARCHAR(100) NOT NULL,
+			flight_number VARCHAR(20) NOT NULL,
+			status VARCHAR(50) DEFAULT 'registered',
+			current_location VARCHAR(255),
+			created_at TIMESTAMP DEFAULT NOW(),
+			updated_at TIMESTAMP DEFAULT NOW()
+		)`
+
 	_, err := s.db.Exec(context.Background(), sql)
 	if err != nil {
 		return errors.Wrap(err, "ошибка создания таблицы")
 	}
+
 	return nil
 }
 

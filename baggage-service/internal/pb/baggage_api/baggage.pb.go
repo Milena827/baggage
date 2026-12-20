@@ -326,7 +326,7 @@ const file_baggage_api_baggage_proto_rawDesc = "" +
 	"\x0eBaggageService\x12\x88\x01\n" +
 	"\x0fRegisterBaggage\x12*.baggage.service.v1.RegisterBaggageRequest\x1a+.baggage.service.v1.RegisterBaggageResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/baggage/register\x12~\n" +
 	"\x0eGetBaggageByID\x12).baggage.service.v1.GetBaggageByIDRequest\x1a*.baggage.service.v1.GetBaggageByIDResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/baggage/{id}\x12\x90\x01\n" +
-	"\x13UpdateBaggageStatus\x12..baggage.service.v1.UpdateBaggageStatusRequest\x1a/.baggage.service.v1.UpdateBaggageStatusResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\x1a\r/baggage/{id}BNZLgithub.com/Milena827/airport-baggage/baggage-service/internal/pb/baggage_apib\x06proto3"
+	"\x13UpdateBaggageStatus\x12..baggage.service.v1.UpdateBaggageStatusRequest\x1a/.baggage.service.v1.UpdateBaggageStatusResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\x1a\r/baggage/{id}B)Z'baggage-service/internal/pb/baggage_apib\x06proto3"
 
 var (
 	file_baggage_api_baggage_proto_rawDescOnce sync.Once

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"baggage-service/internal/models"
+
 	"github.com/pkg/errors"
 	"github.com/redis/go-redis/v9"
 )
@@ -55,4 +56,8 @@ func (c *RedisCache) SetBaggage(ctx context.Context, info *models.BaggageInfo) e
 
 func (c *RedisCache) DeleteBaggage(ctx context.Context, id uint64) error {
 	return c.client.Del(ctx, fmt.Sprintf("baggage:%d", id)).Err()
+}
+
+func (c *RedisCache) Close() error {
+	return c.client.Close()
 }

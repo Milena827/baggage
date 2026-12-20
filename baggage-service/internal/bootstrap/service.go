@@ -1,14 +1,19 @@
 package bootstrap
 
 import (
+	"context"
+
 	"baggage-service/config"
-	"baggage-service/internal/services/baggageService"
-	"baggage-service/internal/storage/cache/rediscache"
-	"baggage-service/internal/storage/pgstorage"
+	baggageService "baggage-service/internal/services/baggageService"
 )
 
-func InitBaggageService(storage *pgstorage.PGstorage, cache *rediscache.RedisCache, cfg *config.Config) *baggageService.BaggageService {
+func InitBaggageService(
+	storage baggageService.BaggageStorage,
+	cache baggageService.BaggageCache,
+	cfg *config.Config,
+) *baggageService.BaggageService {
 	return baggageService.NewBaggageService(
+		context.Background(),
 		storage,
 		cache,
 		cfg.BaggageServiceSettings.MinOwnerNameLen,

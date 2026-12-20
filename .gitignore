@@ -1,0 +1,33 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Go build artifacts
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test and coverage artifacts
+coverage
+coverage.*
+*.out
+*.prof
+app_coverage
+bootstrap_coverage
+producer-coverage
+
+# Local test configuration
+config-test.yaml
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+teacher_reference/

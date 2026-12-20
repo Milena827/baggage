@@ -8,8 +8,9 @@ import (
 	"net/http"
 	"os"
 
-	baggageapiserver "baggage-service/internal/api/baggage_api_server"
+	server "baggage-service/internal/api/baggage_api_server"
 	baggageconsumer "baggage-service/internal/consumer/baggage_consumer"
+
 	pb "baggage-service/internal/pb/baggage_api"
 
 	"github.com/go-chi/chi/v5"
@@ -19,8 +20,9 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-func AppRun(api *baggageapiserver.Server, consumer *baggageconsumer.Consumer) {
-	go consumer.Start(context.Background())
+func AppRun(api *server.BaggageAPI, baggageConsumer *baggageconsumer.Consumer) {
+	go baggageConsumer.Consume(context.Background())
+
 	go func() {
 		if err := runGRPCServer(api); err != nil {
 			panic(fmt.Errorf("failed to run gRPC server: %v", err))
@@ -32,7 +34,7 @@ func AppRun(api *baggageapiserver.Server, consumer *baggageconsumer.Consumer) {
 	}
 }
 
-func runGRPCServer(api *baggageapiserver.Server) error {
+func runGRPCServer(api *server.BaggageAPI) error {
 	lis, err := net.Listen("tcp", ":50051")
 	if err != nil {
 		return err
@@ -51,21 +53,20 @@ func runGatewayServer() error {
 	defer cancel()
 
 	swaggerPath := os.Getenv("swaggerPath")
-	if swaggerPath == "" {
-		swaggerPath = "internal/pb/swagger/baggage_api/baggage.swagger.json"
+	if _, err := os.Stat(swaggerPath); os.IsNotExist(err) {
+		panic(fmt.Errorf("swagger file not found: %s", swaggerPath))
 	}
 
 	r := chi.NewRouter()
 	r.Get("/swagger.json", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, swaggerPath)
 	})
-
-	r.Get("/docs/*", httpSwagger.Handler(
-		httpSwagger.URL("/swagger.json"),
-	))
+	r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/swagger.json")))
 
 	mux := runtime.NewServeMux()
-	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
+	opts := []grpc.DialOption{
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	}
 
 	err := pb.RegisterBaggageServiceHandlerFromEndpoint(ctx, mux, ":50051", opts)
 	if err != nil {

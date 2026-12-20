@@ -1,27 +1,40 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"scanner-service/config"
-	scannerapiserver "scanner-service/internal/api/scanner_api_server"
 	"scanner-service/internal/bootstrap"
 )
 
 func main() {
-	cfg, err := config.LoadConfig(os.Getenv("configPath"))
-	if err != nil {
-		cfg, err = config.LoadConfig("config.yaml")
-		if err != nil {
-			panic(fmt.Sprintf("ошибка парсинга конфига, %v", err))
-		}
+	configPath := os.Getenv("configPath")
+	if configPath == "" {
+		configPath = "config.yaml"
 	}
 
-	kafkaProducer := bootstrap.InitProducer(cfg)
-	defer kafkaProducer.Close()
+	cfg, err := config.LoadConfig(configPath)
+	if err != nil {
+		panic(fmt.Sprintf("ошибка загрузки конфига: %v", err))
+	}
 
-	apiServer := scannerapiserver.NewServer(kafkaProducer)
+	scannerProducer := bootstrap.InitProducer(cfg)
+	defer scannerProducer.Close()
 
-	bootstrap.AppRun(apiServer, cfg)
+	scannerAPI := bootstrap.InitScannerAPI(scannerProducer)
+
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stop()
+
+	if err := bootstrap.AppRun(ctx, scannerAPI, cfg); err != nil {
+		panic(fmt.Sprintf("ошибка запуска Scanner Service: %v", err))
+	}
 }

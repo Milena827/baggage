@@ -9,7 +9,7 @@ import (
 type BaggageStorage interface {
 	RegisterBaggage(ctx context.Context, info *models.BaggageInfo) (uint64, error)
 	GetBaggageByID(ctx context.Context, id uint64) (*models.BaggageInfo, error)
-	UpdateBaggageStatus(ctx context.Context, id uint64, status, location string) error // <-- ДОБАВИТЬ ЭТО
+	UpdateBaggageStatus(ctx context.Context, id uint64, status, location string) error
 }
 
 type BaggageCache interface {
@@ -19,21 +19,26 @@ type BaggageCache interface {
 }
 
 type BaggageService struct {
-	storage   BaggageStorage
-	cache     BaggageCache
-	minName   int
-	maxName   int
-	minFlight int
-	maxFlight int
+	baggageStorage  BaggageStorage
+	baggageCache    BaggageCache
+	minOwnerNameLen int
+	maxOwnerNameLen int
+	minFlightLen    int
+	maxFlightLen    int
 }
 
-func NewBaggageService(storage BaggageStorage, cache BaggageCache, minName, maxName, minFlight, maxFlight int) *BaggageService {
+func NewBaggageService(
+	ctx context.Context,
+	baggageStorage BaggageStorage,
+	baggageCache BaggageCache,
+	minOwnerNameLen, maxOwnerNameLen, minFlightLen, maxFlightLen int,
+) *BaggageService {
 	return &BaggageService{
-		storage:   storage,
-		cache:     cache,
-		minName:   minName,
-		maxName:   maxName,
-		minFlight: minFlight,
-		maxFlight: maxFlight,
+		baggageStorage:  baggageStorage,
+		baggageCache:    baggageCache,
+		minOwnerNameLen: minOwnerNameLen,
+		maxOwnerNameLen: maxOwnerNameLen,
+		minFlightLen:    minFlightLen,
+		maxFlightLen:    maxFlightLen,
 	}
 }

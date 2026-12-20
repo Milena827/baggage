@@ -2,35 +2,33 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"os"
 
 	"baggage-service/config"
 	"baggage-service/internal/bootstrap"
-	baggageconsumer "baggage-service/internal/consumer/baggage_consumer"
 )
 
 func main() {
-	configPath := os.Getenv("configPath")
-	if configPath == "" {
-		configPath = "config.yaml"
-	}
-
-	cfg, err := config.LoadConfig(configPath)
+	cfg, err := config.LoadConfig(os.Getenv("configPath"))
 	if err != nil {
 		panic(fmt.Sprintf("ошибка парсинга конфига, %v", err))
 	}
 
-	storage := bootstrap.InitPGStorage(cfg)
-	defer storage.Close()
+	baggageStorage := bootstrap.InitPGStorage(cfg)
+	defer baggageStorage.Close()
 
-	cache := bootstrap.InitRedisCache(cfg)
-	service := bootstrap.InitBaggageService(storage, cache, cfg)
+	baggageCache := bootstrap.InitRedisCache(cfg)
+	defer func() {
+		if err := baggageCache.Close(); err != nil {
+			log.Printf("ошибка закрытия Redis: %v", err)
+		}
+	}()
 
-	brokers := []string{fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)}
-	consumer := baggageconsumer.NewConsumer(brokers, cfg.Kafka.BaggageScanTopicName, service)
-	defer consumer.Close()
+	baggageService := bootstrap.InitBaggageService(baggageStorage, baggageCache, cfg)
+	baggageProcessor := bootstrap.InitBaggageProcessor(baggageService)
+	baggageConsumer := bootstrap.InitBaggageConsumer(cfg, baggageProcessor)
+	baggageApi := bootstrap.InitBaggageAPI(baggageService)
 
-	apiServer := bootstrap.InitBaggageAPI(service)
-
-	bootstrap.AppRun(apiServer, consumer)
+	bootstrap.AppRun(baggageApi, baggageConsumer)
 }

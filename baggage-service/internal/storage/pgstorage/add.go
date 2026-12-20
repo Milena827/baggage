@@ -4,17 +4,45 @@ import (
 	"context"
 
 	"baggage-service/internal/models"
+
+	"github.com/Masterminds/squirrel"
 	"github.com/pkg/errors"
 )
 
-func (s *PGstorage) RegisterBaggage(ctx context.Context, info *models.BaggageInfo) (uint64, error) {
-	var id uint64
-	query := `INSERT INTO baggage (owner_name, flight_number, status, current_location) 
-              VALUES ($1, $2, $3, $4) RETURNING id`
+func (s *PGstorage) RegisterBaggage(
+	ctx context.Context,
+	info *models.BaggageInfo,
+) (uint64, error) {
+	query := s.addQuery(info)
 
-	err := s.db.QueryRow(ctx, query, info.OwnerName, info.FlightNumber, info.Status, info.CurrentLocation).Scan(&id)
+	queryText, args, err := query.ToSql()
 	if err != nil {
-		return 0, errors.Wrap(err, "ошибка регистрации багажа")
+		return 0, errors.Wrap(err, "generate query error")
 	}
+
+	var id uint64
+	err = s.db.QueryRow(ctx, queryText, args...).Scan(&id)
+	if err != nil {
+		return 0, errors.Wrap(err, "execute query error")
+	}
+
 	return id, nil
+}
+
+func (s *PGstorage) addQuery(info *models.BaggageInfo) squirrel.Sqlizer {
+	return squirrel.Insert(tableName).
+		Columns(
+			OwnerNameColumnName,
+			FlightNumberColumnName,
+			StatusColumnName,
+			CurrentLocationColumnName,
+		).
+		Values(
+			info.OwnerName,
+			info.FlightNumber,
+			info.Status,
+			info.CurrentLocation,
+		).
+		PlaceholderFormat(squirrel.Dollar).
+		Suffix("RETURNING " + IDColumnName)
 }

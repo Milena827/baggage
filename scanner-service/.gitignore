@@ -2,3 +2,8 @@ bin/
 coverage.out
 coverage.html
 .vscode/
+*.out
+
+coverage
+*_coverage
+*-coverage

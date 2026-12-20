@@ -11,4 +11,4 @@ test:
 	go tool cover -html=coverage.out -o coverage.html
 
 gen:
-	./scripts/generate.sh
+	../scripts/generate.sh

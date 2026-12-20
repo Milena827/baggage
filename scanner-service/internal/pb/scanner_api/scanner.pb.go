@@ -11,7 +11,6 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
-	_ "scanner-service/internal/pb/models"
 	sync "sync"
 	unsafe "unsafe"
 )
@@ -123,7 +122,7 @@ var File_scanner_api_scanner_proto protoreflect.FileDescriptor
 
 const file_scanner_api_scanner_proto_rawDesc = "" +
 	"\n" +
-	"\x19scanner_api/scanner.proto\x12\x12scanner.service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17models/scan_event.proto\"v\n" +
+	"\x19scanner_api/scanner.proto\x12\x12scanner.service.v1\x1a\x1cgoogle/api/annotations.proto\"v\n" +
 	"\x12ScanBaggageRequest\x12\x1d\n" +
 	"\n" +
 	"baggage_id\x18\x01 \x01(\x04R\tbaggageId\x12\x16\n" +
@@ -132,7 +131,7 @@ const file_scanner_api_scanner_proto_rawDesc = "" +
 	"\x13ScanBaggageResponse2\x82\x01\n" +
 	"\x0eScannerService\x12p\n" +
 	"\vScanBaggage\x12&.scanner.service.v1.ScanBaggageRequest\x1a'.scanner.service.v1.ScanBaggageResponse\"\x10\x82\xd3\xe4\x93\x02\n" +
-	":\x01*\"\x05/scanBNZLgithub.com/Milena827/airport-baggage/scanner-service/internal/pb/scanner_apib\x06proto3"
+	":\x01*\"\x05/scanB)Z'scanner-service/internal/pb/scanner_apib\x06proto3"
 
 var (
 	file_scanner_api_scanner_proto_rawDescOnce sync.Once

@@ -1,115 +1,237 @@
 package baggageService
 
 import (
-	"context"
-	"testing"
+    "context"
+    "errors"
+    "testing"
 
-	"baggage-service/internal/models"
+    "baggage-service/internal/models"
+    "baggage-service/internal/services/baggageService/mocks"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
+    "github.com/stretchr/testify/mock"
+    "github.com/stretchr/testify/suite"
 )
 
-// Моки для тестов
-type MockStorage struct {
-	mock.Mock
+type testBaggageCache struct {
+    info      *models.BaggageInfo
+    getErr    error
+    setErr    error
+    deleteErr error
+    setCalls  int
+    delCalls  int
 }
 
-func (m *MockStorage) RegisterBaggage(ctx context.Context, info *models.BaggageInfo) (uint64, error) {
-	args := m.Called(ctx, info)
-	return args.Get(0).(uint64), args.Error(1)
+func (c *testBaggageCache) GetBaggage(ctx context.Context, id uint64) (*models.BaggageInfo, error) {
+    return c.info, c.getErr
 }
 
-func (m *MockStorage) GetBaggageByID(ctx context.Context, id uint64) (*models.BaggageInfo, error) {
-	args := m.Called(ctx, id)
-	if args.Get(0) == nil {
-		return nil, args.Error(1)
-	}
-	return args.Get(0).(*models.BaggageInfo), args.Error(1)
+func (c *testBaggageCache) SetBaggage(ctx context.Context, info *models.BaggageInfo) error {
+    c.setCalls++
+    return c.setErr
 }
 
-func (m *MockStorage) UpdateBaggageStatus(ctx context.Context, id uint64, status, location string) error {
-	args := m.Called(ctx, id, status, location)
-	return args.Error(0)
+func (c *testBaggageCache) DeleteBaggage(ctx context.Context, id uint64) error {
+    c.delCalls++
+    return c.deleteErr
 }
 
-type MockCache struct {
-	mock.Mock
+type BaggageServiceSuite struct {
+    suite.Suite
+    ctx     context.Context
+    storage *mocks.MockBaggageStorage
+    service *BaggageService
 }
 
-func (m *MockCache) GetBaggage(ctx context.Context, id uint64) (*models.BaggageInfo, error) {
-	args := m.Called(ctx, id)
-	if args.Get(0) == nil {
-		return nil, args.Error(1)
-	}
-	return args.Get(0).(*models.BaggageInfo), args.Error(1)
+func (s *BaggageServiceSuite) SetupTest() {
+    s.ctx = context.Background()
+    s.storage = mocks.NewMockBaggageStorage(s.T())
+    s.service = NewBaggageService(s.ctx, s.storage, nil, 2, 100, 2, 10)
 }
 
-func (m *MockCache) SetBaggage(ctx context.Context, info *models.BaggageInfo) error {
-	args := m.Called(ctx, info)
-	return args.Error(0)
+func (s *BaggageServiceSuite) TestRegisterBaggageSuccess() {
+    s.storage.EXPECT().
+        RegisterBaggage(s.ctx, mock.MatchedBy(func(info *models.BaggageInfo) bool {
+            return info.OwnerName == "Ivan Petrov" &&
+                info.FlightNumber == "SU123" &&
+                info.Status == "registered" &&
+                info.CurrentLocation == "Terminal A, Check-in"
+        })).
+        Return(uint64(42), nil)
+
+    id, err := s.service.RegisterBaggage(s.ctx, "Ivan Petrov", "SU123")
+
+    s.NoError(err)
+    s.Equal(uint64(42), id)
 }
 
-func (m *MockCache) DeleteBaggage(ctx context.Context, id uint64) error {
-	args := m.Called(ctx, id)
-	return args.Error(0)
+func (s *BaggageServiceSuite) TestRegisterBaggageStorageError() {
+    wantErr := errors.New("database error")
+
+    s.storage.EXPECT().
+        RegisterBaggage(s.ctx, mock.Anything).
+        Return(uint64(0), wantErr)
+
+    id, err := s.service.RegisterBaggage(s.ctx, "Ivan Petrov", "SU123")
+
+    s.Equal(uint64(0), id)
+    s.ErrorIs(err, wantErr)
 }
 
-// Тесты
-func TestRegisterBaggage_Success(t *testing.T) {
-	mockStorage := new(MockStorage)
-	mockCache := new(MockCache)
-	service := NewBaggageService(mockStorage, mockCache, 2, 50, 3, 10)
+func (s *BaggageServiceSuite) TestRegisterBaggageInvalidOwnerName() {
+    id, err := s.service.RegisterBaggage(s.ctx, "", "SU123")
 
-	mockStorage.On("RegisterBaggage", mock.Anything, mock.MatchedBy(func(i *models.BaggageInfo) bool {
-		return i.OwnerName == "Иван" && i.FlightNumber == "SU123"
-	})).Return(uint64(1), nil)
-
-	id, err := service.RegisterBaggage(context.Background(), "Иван", "SU123")
-
-	assert.NoError(t, err)
-	assert.Equal(t, uint64(1), id)
-	mockStorage.AssertExpectations(t)
+    s.Equal(uint64(0), id)
+    s.ErrorIs(err, models.ErrInvalidArgument)
 }
 
-func TestRegisterBaggage_InvalidName(t *testing.T) {
-	mockStorage := new(MockStorage)
-	mockCache := new(MockCache)
-	service := NewBaggageService(mockStorage, mockCache, 2, 50, 3, 10)
+func (s *BaggageServiceSuite) TestRegisterBaggageInvalidFlightNumber() {
+    id, err := s.service.RegisterBaggage(s.ctx, "Ivan Petrov", "S")
 
-	_, err := service.RegisterBaggage(context.Background(), "А", "SU123")
-
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "некорректная длина имени")
+    s.Equal(uint64(0), id)
+    s.ErrorIs(err, models.ErrInvalidArgument)
 }
 
-func TestGetBaggageByID_FromCache(t *testing.T) {
-	mockStorage := new(MockStorage)
-	mockCache := new(MockCache)
-	service := NewBaggageService(mockStorage, mockCache, 2, 50, 3, 10)
+func (s *BaggageServiceSuite) TestGetBaggageByIDSuccess() {
+    want := &models.BaggageInfo{
+        ID:              42,
+        OwnerName:       "Ivan Petrov",
+        FlightNumber:    "SU123",
+        Status:          "registered",
+        CurrentLocation: "Terminal A",
+    }
 
-	cachedInfo := &models.BaggageInfo{ID: 1, OwnerName: "Иван"}
-	mockCache.On("GetBaggage", mock.Anything, uint64(1)).Return(cachedInfo, nil)
+    s.storage.EXPECT().
+        GetBaggageByID(s.ctx, uint64(42)).
+        Return(want, nil)
 
-	info, err := service.GetBaggageByID(context.Background(), 1)
+    got, err := s.service.GetBaggageByID(s.ctx, 42)
 
-	assert.NoError(t, err)
-	assert.Equal(t, "Иван", info.OwnerName)
-	mockStorage.AssertNotCalled(t, "GetBaggageByID") // БД не должна вызываться!
-	mockCache.AssertExpectations(t)
+    s.NoError(err)
+    s.Equal(want, got)
 }
 
-func TestUpdateBaggageStatus_Success(t *testing.T) {
-	mockStorage := new(MockStorage)
-	mockCache := new(MockCache)
-	service := NewBaggageService(mockStorage, mockCache, 2, 50, 3, 10)
+func (s *BaggageServiceSuite) TestGetBaggageByIDStorageError() {
+    wantErr := errors.New("database error")
 
-	mockStorage.On("UpdateBaggageStatus", mock.Anything, uint64(1), "scanning", "Belt 7").Return(nil)
-	mockCache.On("DeleteBaggage", mock.Anything, uint64(1)).Return(nil)
+    s.storage.EXPECT().
+        GetBaggageByID(s.ctx, uint64(42)).
+        Return((*models.BaggageInfo)(nil), wantErr)
 
-	err := service.UpdateBaggageStatus(context.Background(), 1, "scanning", "Belt 7")
+    got, err := s.service.GetBaggageByID(s.ctx, 42)
 
-	assert.NoError(t, err)
-	mockStorage.AssertExpectations(t)
-	mockCache.AssertExpectations(t)
+    s.Nil(got)
+    s.ErrorIs(err, wantErr)
+}
+
+func (s *BaggageServiceSuite) TestGetBaggageByIDCacheHit() {
+    cached := &models.BaggageInfo{
+        ID:     42,
+        Status: "loaded",
+    }
+    cache := &testBaggageCache{info: cached}
+    s.service.baggageCache = cache
+
+    got, err := s.service.GetBaggageByID(s.ctx, 42)
+
+    s.NoError(err)
+    s.Equal(cached, got)
+    s.Equal(0, cache.setCalls)
+}
+
+func (s *BaggageServiceSuite) TestGetBaggageByIDCacheMiss() {
+    want := &models.BaggageInfo{
+        ID:     42,
+        Status: "registered",
+    }
+    cache := &testBaggageCache{}
+    s.service.baggageCache = cache
+
+    s.storage.EXPECT().
+        GetBaggageByID(s.ctx, uint64(42)).
+        Return(want, nil)
+
+    got, err := s.service.GetBaggageByID(s.ctx, 42)
+
+    s.NoError(err)
+    s.Equal(want, got)
+    s.Equal(1, cache.setCalls)
+}
+
+func (s *BaggageServiceSuite) TestGetBaggageByIDCacheReadError() {
+    want := &models.BaggageInfo{ID: 42, Status: "registered"}
+    cache := &testBaggageCache{getErr: errors.New("redis error")}
+    s.service.baggageCache = cache
+
+    s.storage.EXPECT().
+        GetBaggageByID(s.ctx, uint64(42)).
+        Return(want, nil)
+
+    got, err := s.service.GetBaggageByID(s.ctx, 42)
+
+    s.NoError(err)
+    s.Equal(want, got)
+    s.Equal(1, cache.setCalls)
+}
+
+func (s *BaggageServiceSuite) TestGetBaggageByIDCacheWriteError() {
+    want := &models.BaggageInfo{ID: 42, Status: "registered"}
+    cache := &testBaggageCache{setErr: errors.New("redis write error")}
+    s.service.baggageCache = cache
+
+    s.storage.EXPECT().
+        GetBaggageByID(s.ctx, uint64(42)).
+        Return(want, nil)
+
+    got, err := s.service.GetBaggageByID(s.ctx, 42)
+
+    s.NoError(err)
+    s.Equal(want, got)
+    s.Equal(1, cache.setCalls)
+}
+
+func (s *BaggageServiceSuite) TestUpdateBaggageStatusSuccess() {
+    cache := &testBaggageCache{}
+    s.service.baggageCache = cache
+
+    s.storage.EXPECT().
+        UpdateBaggageStatus(s.ctx, uint64(42), "loaded", "Aircraft").
+        Return(nil)
+
+    err := s.service.UpdateBaggageStatus(s.ctx, 42, "loaded", "Aircraft")
+
+    s.NoError(err)
+    s.Equal(1, cache.delCalls)
+}
+
+func (s *BaggageServiceSuite) TestUpdateBaggageStatusStorageError() {
+    wantErr := errors.New("database error")
+    cache := &testBaggageCache{}
+    s.service.baggageCache = cache
+
+    s.storage.EXPECT().
+        UpdateBaggageStatus(s.ctx, uint64(42), "loaded", "Aircraft").
+        Return(wantErr)
+
+    err := s.service.UpdateBaggageStatus(s.ctx, 42, "loaded", "Aircraft")
+
+    s.ErrorIs(err, wantErr)
+    s.Equal(0, cache.delCalls)
+}
+
+func (s *BaggageServiceSuite) TestUpdateBaggageStatusCacheDeleteError() {
+    cache := &testBaggageCache{deleteErr: errors.New("redis delete error")}
+    s.service.baggageCache = cache
+
+    s.storage.EXPECT().
+        UpdateBaggageStatus(s.ctx, uint64(42), "loaded", "Aircraft").
+        Return(nil)
+
+    err := s.service.UpdateBaggageStatus(s.ctx, 42, "loaded", "Aircraft")
+
+    s.NoError(err)
+    s.Equal(1, cache.delCalls)
+}
+
+func TestBaggageServiceSuite(t *testing.T) {
+    suite.Run(t, new(BaggageServiceSuite))
 }

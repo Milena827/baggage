@@ -1,0 +1,9 @@
+packages:
+    baggage-service/internal/services/baggageService:
+        config:
+            dir: "{{.InterfaceDir}}/mocks"
+            filename: "mocks.go"
+            outpkg: "mocks"
+            structname: "{{.InterfaceName}}"
+        interfaces:
+            BaggageStorage:
